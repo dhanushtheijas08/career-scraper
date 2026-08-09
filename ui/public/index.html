@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Career Scraper — Control Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <p id="server-info" class="server-info"></p>
+      <!-- Full pipeline -->
+      <section id="pipeline-section">
+        <h2>
+          Full Pipeline
+          <span id="live-indicator" class="live-indicator" style="display: none"
+            ><span class="live-dot"></span> Running</span
+          >
+        </h2>
+        <div class="pipeline-steps" id="pipeline-steps">
+        <div class="step" data-step="discover"><span class="step-badge">1</span> Discover <span class="step-status"></span></div>
+        <span class="step-arrow">→</span>
+        <div class="step" data-step="scrape"><span class="step-badge">2</span> Scrape <span class="step-status"></span></div>
+        <span class="step-arrow">→</span>
+        <div class="step" data-step="extract"><span class="step-badge">3</span> Extract <span class="step-status"></span></div>
+        </div>
+        <div class="actions-row">
+          <button class="btn-primary" id="run-pipeline-btn">
+            Run All (Step by Step)
+          </button>
+          <button class="btn-danger" id="stop-btn" hidden>Stop</button>
+          <span
+            id="pipeline-status-text"
+            style="color: var(--muted); font-size: 0.85rem"
+          ></span>
+        </div>
+      </section>
+
+      <!-- Live logs (visible while a service or pipeline is running) -->
+      <section id="live-section" class="live-section" hidden>
+        <div class="live-header">
+          <div>
+            <h2>
+              Live Logs
+              <span class="live-indicator"><span class="live-dot"></span> Streaming</span>
+            </h2>
+            <p id="live-step-label" class="live-step-label">Waiting for logs…</p>
+          </div>
+          <div class="live-header-actions">
+            <span id="live-line-count" class="live-meta">0 lines</span>
+            <button class="btn-danger btn-sm" id="live-stop-btn" hidden>Stop</button>
+          </div>
+        </div>
+        <div class="live-log-panel" id="live-log-viewer">
+          <div class="empty-state">Logs will appear here as the service runs…</div>
+        </div>
+      </section>
+
+      <!-- Individual services -->
+      <section>
+        <h2>Individual Services</h2>
+        <div class="service-grid">
+          <div class="service-card">
+            <h3>Discover Jobs</h3>
+            <p>
+              Crawl active listing pages and insert new job URLs into the
+              database.
+            </p>
+            <button class="btn-secondary trigger-btn" data-service="discover">
+              Run Discover
+            </button>
+          </div>
+          <div class="service-card">
+            <h3>Scrape Pages</h3>
+            <p>Fetch HTML for pending jobs and upload to R2 storage.</p>
+            <button class="btn-secondary trigger-btn" data-service="scrape">
+              Run Scrape
+            </button>
+          </div>
+          <div class="service-card">
+            <h3>Extract with AI</h3>
+            <p>
+              Download HTML, run AI extraction, and insert structured job data.
+            </p>
+            <button class="btn-secondary trigger-btn" data-service="extract">
+              Run Extract
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Log history -->
+      <section>
+        <h2>Service Logs</h2>
+        <div id="runs-container">
+          <table class="runs-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Lines</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="runs-tbody">
+              <tr>
+                <td colspan="5" class="empty-state">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Log viewer modal -->
+    <div class="modal-overlay" id="log-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modal-title">Log Viewer</h3>
+          <div class="modal-actions">
+            <button class="btn-secondary btn-sm" id="modal-download">
+              Download
+            </button>
+            <button class="btn-secondary btn-sm" id="modal-close">Close</button>
+          </div>
+        </div>
+        <div class="log-viewer" id="log-viewer"></div>
+      </div>
+    </div>
+
+    <script src="/app.js?v=3"></script>
+  </body>
+</html>

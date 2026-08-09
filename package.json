@@ -1,0 +1,26 @@
+{
+  "name": "career-scraper",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "discover": "bun index.ts",
+    "scrape-pending": "bun scrape-pending.ts",
+    "extract-pending": "bun extract-pending.ts",
+    "ui": "bun ui/server.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.2",
+    "crawlee": "^3.17.0",
+    "node-html-markdown": "^2.0.0",
+    "ollama": "^0.6.3",
+    "playwright": "^1.62.1"
+  }
+}
