@@ -38,3 +38,4 @@ storage/reports/
 data/*
 legacy/*
 supabase/*
+storage/*
