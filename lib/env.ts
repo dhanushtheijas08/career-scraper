@@ -40,6 +40,8 @@ export type AppEnv = {
   /** Port for the admin UI server. */
   uiPort: number;
   jobMatchCriteria: string;
+  telegramBotToken: string;
+  telegramUserId: string;
 };
 
 const DEFAULT_JOB_MATCH_CRITERIA = `
@@ -107,5 +109,7 @@ export function loadEnv(): AppEnv {
       "JOB_MATCH_CRITERIA",
       DEFAULT_JOB_MATCH_CRITERIA,
     ),
+    telegramBotToken: required("TELEGRAM_BOT_TOKEN"),
+    telegramUserId: required("TELEGRAM_USER_ID"),
   };
 }

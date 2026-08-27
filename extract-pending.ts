@@ -18,7 +18,7 @@ import {
   htmlToMarkdown,
   parsePostedAt,
 } from "./lib/job-extract";
-import { notifyJobMatch } from "./lib/job-notify";
+import { notifyJobMatch, startTelegramBot } from "./lib/job-notify";
 import { createSupabase, type ScrapedJobForExtract } from "./lib/supabase";
 import { withRunReport } from "./lib/run-report";
 
@@ -99,7 +99,7 @@ async function markExtractFailed(
 async function insertJob(
   row: ScrapedJobForExtract,
   extracted: Awaited<ReturnType<typeof extractJobFromMarkdown>>,
-): Promise<void> {
+): Promise<string> {
   if (!extracted.title?.trim()) {
     throw new Error("Extracted title is missing");
   }
@@ -122,13 +122,19 @@ async function insertJob(
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from("jobs").upsert(payload, {
-    onConflict: "source_id",
-  });
+  const { data, error } = await supabase
+    .from("jobs")
+    .upsert(payload, { onConflict: "source_id" })
+    .select("id")
+    .single();
 
-  if (error) {
-    throw new Error(`Failed to insert job for ${row.id}: ${error.message}`);
+  if (error || !data) {
+    throw new Error(
+      `Failed to insert job for ${row.id}: ${error?.message ?? "no data"}`,
+    );
   }
+
+  return data.id;
 }
 
 async function processOne(row: ScrapedJobForExtract): Promise<"ok" | "fail"> {
@@ -163,10 +169,10 @@ async function processOne(row: ScrapedJobForExtract): Promise<"ok" | "fail"> {
       },
     );
 
-    await insertJob(row, extracted);
+    const jobId = await insertJob(row, extracted);
 
     if (extracted.isJobMatch) {
-      await notifyJobMatch(row, extracted);
+      await notifyJobMatch(row, extracted, jobId);
     }
 
     const durationSec = (Date.now() - startedAt) / 1000;
@@ -191,6 +197,8 @@ async function processOne(row: ScrapedJobForExtract): Promise<"ok" | "fail"> {
 }
 
 async function main() {
+  startTelegramBot();
+
   console.log(
     `Extract-pending: model=${resolveAiModelRef(env)}`,
   );

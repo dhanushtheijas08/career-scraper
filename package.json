@@ -19,6 +19,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
     "crawlee": "^3.17.0",
+    "grammy": "^1.46.0",
     "node-html-markdown": "^2.0.0",
     "ollama": "^0.6.3",
     "playwright": "^1.62.1"
