@@ -18,6 +18,7 @@ import {
   htmlToMarkdown,
   parsePostedAt,
 } from "./lib/job-extract";
+import { notifyJobMatch } from "./lib/job-notify";
 import { createSupabase, type ScrapedJobForExtract } from "./lib/supabase";
 import { withRunReport } from "./lib/run-report";
 
@@ -117,6 +118,7 @@ async function insertJob(
     pay_range: extracted.pay_range,
     experience: extracted.experience,
     skills: extracted.skills,
+    is_job_match: extracted.isJobMatch,
     updated_at: new Date().toISOString(),
   };
 
@@ -163,11 +165,15 @@ async function processOne(row: ScrapedJobForExtract): Promise<"ok" | "fail"> {
 
     await insertJob(row, extracted);
 
+    if (extracted.isJobMatch) {
+      await notifyJobMatch(row, extracted);
+    }
+
     const durationSec = (Date.now() - startedAt) / 1000;
     await markExtractCompleted(row.id, extracted, durationSec, modelRef);
 
     console.log(
-      `OK [${row.id.slice(0, 8)}] ${durationSec.toFixed(1)}s — ${extracted.title}`,
+      `OK [${row.id.slice(0, 8)}] ${durationSec.toFixed(1)}s — ${extracted.title}${extracted.isJobMatch ? " [MATCH]" : ""}`,
     );
     return "ok";
   } catch (err) {

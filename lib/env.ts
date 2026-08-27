@@ -39,7 +39,11 @@ export type AppEnv = {
   openRouterModel: string;
   /** Port for the admin UI server. */
   uiPort: number;
+  jobMatchCriteria: string;
 };
+
+const DEFAULT_JOB_MATCH_CRITERIA = `
+You are matching jobs for a data science candidate.`.trim();
 
 function parseAiProvider(raw: string): AiProvider {
   const value = raw.toLowerCase();
@@ -88,10 +92,7 @@ export function loadEnv(): AppEnv {
       "LM_STUDIO_BASE_URL",
       "http://localhost:1234/v1",
     ).replace(/\/+$/, ""),
-    lmStudioModel: optional(
-      "LM_STUDIO_MODEL",
-      "mistral-7b-instruct-v0.3",
-    ),
+    lmStudioModel: optional("LM_STUDIO_MODEL", "mistral-7b-instruct-v0.3"),
     openRouterBaseUrl: optional(
       "OPENROUTER_BASE_URL",
       "https://openrouter.ai/api/v1",
@@ -102,5 +103,9 @@ export function loadEnv(): AppEnv {
       "nvidia/nemotron-3-nano-30b-a3b:free",
     ),
     uiPort: Number(optional("UI_PORT", "3456")),
+    jobMatchCriteria: optional(
+      "JOB_MATCH_CRITERIA",
+      DEFAULT_JOB_MATCH_CRITERIA,
+    ),
   };
 }

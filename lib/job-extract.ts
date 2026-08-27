@@ -17,44 +17,58 @@ export type ExtractedJob = {
   experience: string | null;
   skills: string[];
   external_job_id: string | null;
+  isJobMatch: boolean;
 };
 
-const JOB_JSON_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    title: { anyOf: [{ type: "string" }, { type: "null" }] },
-    description_text: {
-      anyOf: [
-        { type: "string", maxLength: DESCRIPTION_MAX_CHARS },
-        { type: "null" },
-      ],
+function buildJobJsonSchema() {
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      title: { anyOf: [{ type: "string" }, { type: "null" }] },
+      description_text: {
+        anyOf: [
+          { type: "string", maxLength: DESCRIPTION_MAX_CHARS },
+          { type: "null" },
+        ],
+      },
+      location: { anyOf: [{ type: "string" }, { type: "null" }] },
+      is_remote: { type: "boolean" },
+      department: { anyOf: [{ type: "string" }, { type: "null" }] },
+      posted_at: { anyOf: [{ type: "string" }, { type: "null" }] },
+      pay_range: { anyOf: [{ type: "string" }, { type: "null" }] },
+      experience: { anyOf: [{ type: "string" }, { type: "null" }] },
+      skills: { type: "array", items: { type: "string" } },
+      external_job_id: { anyOf: [{ type: "string" }, { type: "null" }] },
+      isJobMatch: { type: "boolean" },
     },
-    location: { anyOf: [{ type: "string" }, { type: "null" }] },
-    is_remote: { type: "boolean" },
-    department: { anyOf: [{ type: "string" }, { type: "null" }] },
-    posted_at: { anyOf: [{ type: "string" }, { type: "null" }] },
-    pay_range: { anyOf: [{ type: "string" }, { type: "null" }] },
-    experience: { anyOf: [{ type: "string" }, { type: "null" }] },
-    skills: { type: "array", items: { type: "string" } },
-    external_job_id: { anyOf: [{ type: "string" }, { type: "null" }] },
-  },
-  required: [
-    "title",
-    "description_text",
-    "location",
-    "is_remote",
-    "department",
-    "posted_at",
-    "pay_range",
-    "experience",
-    "skills",
-    "external_job_id",
-  ],
-} as const;
+    required: [
+      "title",
+      "description_text",
+      "location",
+      "is_remote",
+      "department",
+      "posted_at",
+      "pay_range",
+      "experience",
+      "skills",
+      "external_job_id",
+      "isJobMatch",
+    ],
+  } as const;
+}
+
+function buildJobMatchRules(jobMatchCriteria: string): string {
+  return `
+- isJobMatch: boolean — whether this posting fits the candidate. Evaluate ONLY using the criteria below (from env JOB_MATCH_CRITERIA). Never guess beyond these rules.
+
+${jobMatchCriteria.trim()}
+`;
+}
 
 /** Shared extraction rules used by Ollama, LM Studio, and OpenRouter. */
-const EXTRACTION_RULES = `
+function buildExtractionRules(jobMatchCriteria: string): string {
+  return `
 STRICT RULES (must follow all):
 - Fill every field from the posting when possible. Never invent values not present in the text.
 - Never return an empty object {}.
@@ -66,28 +80,28 @@ STRICT RULES (must follow all):
   - If the posting is longer than the limit, summarize tightly until length <= ${DESCRIPTION_MAX_CHARS}. Do not cut mid-word if avoidable.
   - Exclude nav, cookies, headers, footers, share UI, apply buttons, form/template junk, and HTML/markdown chrome.
   - Use plain prose. No bullet-spam longer than needed.
+${buildJobMatchRules(jobMatchCriteria)}
 `;
+}
 
-/** Ollama path: schema is enforced via API `format`. */
-const OLLAMA_SYSTEM_PROMPT = `
+function buildOllamaSystemPrompt(jobMatchCriteria: string): string {
+  return `
 You are an expert job posting parser.
 
 Read the job posting markdown from the user and extract exactly one JSON object that matches the provided schema. No extra keys. No commentary.
 
-${EXTRACTION_RULES}
+${buildExtractionRules(jobMatchCriteria)}
 - Output JSON only (response format is enforced).
 `;
+}
 
-/**
- * Prompt-based JSON extraction (LM Studio / OpenRouter):
- * no Ollama-style schema `format` param, so the field list is in the prompt.
- */
-const JSON_PROMPT_SYSTEM = `
+function buildJsonPromptSystem(jobMatchCriteria: string): string {
+  return `
 You are an expert job posting parser.
 
 Read the job posting markdown from the user and extract exactly one JSON object.
 
-${EXTRACTION_RULES}
+${buildExtractionRules(jobMatchCriteria)}
 - Return exactly one JSON object.
 - No markdown.
 - No \`\`\`json.
@@ -106,11 +120,11 @@ Return exactly these JSON fields:
   "pay_range": string | null,
   "experience": string | null,
   "skills": string[],
-  "external_job_id": string | null
+  "external_job_id": string | null,
+  "isJobMatch": boolean
 }
 `;
-
-const LMSTUDIO_SYSTEM_PROMPT = JSON_PROMPT_SYSTEM;
+}
 
 const ollama = createOllama();
 
@@ -148,6 +162,10 @@ function normalizeExtracted(content: string): ExtractedJob {
     parsed.skills = [];
   }
 
+  if (typeof parsed.isJobMatch !== "boolean") {
+    parsed.isJobMatch = false;
+  }
+
   return parsed;
 }
 
@@ -155,16 +173,18 @@ async function extractWithOllama(
   markdown: string,
   options: { logStream?: boolean },
 ): Promise<ExtractedJob> {
+  const env = loadEnv();
+
   const stream = await ollama.chat({
-    model: loadEnv().ollamaModel,
+    model: env.ollamaModel,
     stream: true,
-    format: JOB_JSON_SCHEMA,
+    format: buildJobJsonSchema(),
     options: {
       temperature: 0,
       num_ctx: 16384,
     },
     messages: [
-      { role: "system", content: OLLAMA_SYSTEM_PROMPT },
+      { role: "system", content: buildOllamaSystemPrompt(env.jobMatchCriteria) },
       {
         role: "user",
         content: `Extract the job fields from this posting:\n\n${markdown}`,
@@ -191,7 +211,7 @@ async function extractWithLmStudio(
 
   // mistral-7b in LM Studio rejects role:"system" ("Only user and assistant roles
   // are supported"). Match test-script.sh: one user message with rules + posting.
-  const prompt = `${LMSTUDIO_SYSTEM_PROMPT.trim()}
+  const prompt = `${buildJsonPromptSystem(env.jobMatchCriteria).trim()}
 
 ---
 
@@ -225,7 +245,7 @@ async function extractWithOpenRouter(
     temperature: 0,
     stream: false,
     messages: [
-      { role: "system", content: JSON_PROMPT_SYSTEM.trim() },
+      { role: "system", content: buildJsonPromptSystem(env.jobMatchCriteria).trim() },
       {
         role: "user",
         content: `Extract the job fields from this posting:\n\n${markdown}`,

@@ -26,6 +26,10 @@ export type PipelineRunRow = {
   error: string | null;
 };
 
+function getFirst20Lines(logContent: string): string {
+  return logContent.split("\n").slice(0, 20).join("\n");
+}
+
 /** Map run-report kind → DB service_type. */
 export function reportKindToServiceType(
   kind: "jobs" | "job-listing" | "extract",
@@ -51,7 +55,9 @@ export async function createServiceRun(
     .single();
 
   if (error || !data) {
-    throw new Error(`Failed to create service run: ${error?.message ?? "no data"}`);
+    throw new Error(
+      `Failed to create service run: ${error?.message ?? "no data"}`,
+    );
   }
   return data.id;
 }
@@ -72,7 +78,7 @@ export async function finishServiceRun(
     .update({
       outcome: payload.outcome,
       finished_at: new Date().toISOString(),
-      log_content: payload.logContent,
+      log_content: getFirst20Lines(payload.logContent),
       r2_url: payload.r2Url ?? null,
       line_count: payload.lineCount,
       error: payload.error ?? null,
@@ -101,7 +107,7 @@ export async function cancelServiceRun(
     .update({
       outcome: "failed",
       finished_at: new Date().toISOString(),
-      log_content: data?.log_content ?? "",
+      log_content: getFirst20Lines(data?.log_content ?? ""),
       line_count: data?.line_count ?? 0,
       error: reason,
     })
@@ -135,7 +141,7 @@ export async function updateServiceRunLog(
   const { error } = await supabase
     .from("service_runs")
     .update({
-      log_content: logContent,
+      log_content: getFirst20Lines(logContent),
       line_count: lineCount,
     })
     .eq("id", runId)
@@ -158,7 +164,9 @@ export async function createPipelineRun(): Promise<string> {
     .single();
 
   if (error || !data) {
-    throw new Error(`Failed to create pipeline run: ${error?.message ?? "no data"}`);
+    throw new Error(
+      `Failed to create pipeline run: ${error?.message ?? "no data"}`,
+    );
   }
   return data.id;
 }
@@ -229,7 +237,9 @@ export async function getActivePipelineRun(): Promise<PipelineRunRow | null> {
   return data as PipelineRunRow | null;
 }
 
-export async function getPipelineRun(id: string): Promise<PipelineRunRow | null> {
+export async function getPipelineRun(
+  id: string,
+): Promise<PipelineRunRow | null> {
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("pipeline_runs")
