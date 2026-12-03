@@ -192,9 +192,7 @@ async function processListingPage(
   } = userData;
 
   const pageLabel =
-    paginationMode === "none"
-      ? ""
-      : ` page ${pageIndex + 1}/${maxPages}`;
+    paginationMode === "none" ? "" : ` page ${pageIndex + 1}/${maxPages}`;
 
   const jobUrls = await collectJobUrlsFromPage(
     page,
@@ -207,7 +205,11 @@ async function processListingPage(
     `[${companySlug}]${pageLabel} matched ${jobUrls.length} job URL(s) (max ${maxJobs})`,
   );
 
-  const stats: DiscoverStats = { found: jobUrls.length, inserted: 0, skipped: 0 };
+  const stats: DiscoverStats = {
+    found: jobUrls.length,
+    inserted: 0,
+    skipped: 0,
+  };
 
   if (jobUrls.length === 0) {
     return { freshCount: 0, jobUrls, stats };
@@ -287,7 +289,9 @@ async function discoverListingSource(
         timeoutMs,
       );
       if (!moved) {
-        log.info(`[${companySlug}] no further listing page after page ${pageIndex}`);
+        log.info(
+          `[${companySlug}] no further listing page after page ${pageIndex}`,
+        );
         break;
       }
       await waitForPage(page, timeoutMs);
@@ -313,7 +317,9 @@ async function discoverListingSource(
     }
 
     if (isSameJobUrlSet(previousJobUrls, jobUrls)) {
-      log.info(`[${companySlug}] pagination stopped: repeated job URLs on page ${pageIndex + 1}`);
+      log.info(
+        `[${companySlug}] pagination stopped: repeated job URLs on page ${pageIndex + 1}`,
+      );
       break;
     }
     previousJobUrls = jobUrls;
@@ -324,7 +330,9 @@ async function discoverListingSource(
       paginationConfig,
     );
     if (!hasNext) {
-      log.info(`[${companySlug}] no next listing page after page ${pageIndex + 1}`);
+      log.info(
+        `[${companySlug}] no next listing page after page ${pageIndex + 1}`,
+      );
       break;
     }
 
@@ -389,7 +397,8 @@ async function main() {
     sources.map((source) => {
       const companySlug = source.companies?.slug ?? source.name;
       const maxJobs = source.max_jobs > 0 ? source.max_jobs : 15;
-      const paginationMode = (source.pagination_mode ?? "none") as PaginationMode;
+      const paginationMode = (source.pagination_mode ??
+        "none") as PaginationMode;
       const paginationConfig =
         source.pagination_config && typeof source.pagination_config === "object"
           ? (source.pagination_config as Record<string, unknown>)

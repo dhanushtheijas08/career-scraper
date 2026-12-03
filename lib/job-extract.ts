@@ -73,6 +73,7 @@ STRICT RULES (must follow all):
 - Fill every field from the posting when possible. Never invent values not present in the text.
 - Never return an empty object {}.
 - Use null only when a value is truly absent. Required keys must still be present.
+- If the job does not have job title you can give based on the description. 
 - is_remote: true ONLY if Remote, Hybrid, WFH, or Flexible Location is explicitly stated; otherwise false. Never guess.
 - skills: array of distinct technical/domain skills only (can be empty []). No soft skills fluff unless listed as requirements.
 - description_text HARD LIMIT: absolute maximum ${DESCRIPTION_MAX_CHARS} characters (count every character including spaces and punctuation). Never exceed this.
@@ -184,7 +185,10 @@ async function extractWithOllama(
       num_ctx: 16384,
     },
     messages: [
-      { role: "system", content: buildOllamaSystemPrompt(env.jobMatchCriteria) },
+      {
+        role: "system",
+        content: buildOllamaSystemPrompt(env.jobMatchCriteria),
+      },
       {
         role: "user",
         content: `Extract the job fields from this posting:\n\n${markdown}`,
@@ -245,7 +249,10 @@ async function extractWithOpenRouter(
     temperature: 0,
     stream: false,
     messages: [
-      { role: "system", content: buildJsonPromptSystem(env.jobMatchCriteria).trim() },
+      {
+        role: "system",
+        content: buildJsonPromptSystem(env.jobMatchCriteria).trim(),
+      },
       {
         role: "user",
         content: `Extract the job fields from this posting:\n\n${markdown}`,
